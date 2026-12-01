@@ -109,6 +109,7 @@ details.more[open]>summary{margin-bottom:10px}
           <button type="button" data-home="town">Condo townhouse</button>
           <button type="button" data-home="house">Freehold house</button>
         </div>
+        <div class="presets"><button type="button" id="scen750">$750k townhouse, Dec 2026 rates</button></div>
         <div data-ctl="price"></div>
         <div data-ctl="dp"></div>
         <p class="note" id="dp-note"></p>
@@ -150,8 +151,9 @@ details.more[open]>summary{margin-bottom:10px}
         <fieldset>
           <legend>Mortgage</legend>
           <div class="ctl"><div class="row"><label for="mtype">Mortgage type</label>
-            <select id="mtype"><option value="big" selected>Fixed, big bank</option><option value="mono">Fixed, monoline/broker</option><option value="var">Variable</option></select></div>
-            <p class="hint" id="mtype-hint"></p></div>
+            <select id="mtype"><option value="big">Fixed, big bank</option><option value="mono">Fixed, monoline/broker</option><option value="var" selected>Variable</option></select></div>
+            <p class="hint" id="mtype-hint"></p>
+            <p class="hint">Market as of Dec 1, 2026: the Bank of Canada raised its rate to 2.50% on Oct 28 (first hike since 2023; next decision Dec 9). Best 5-year variable is about 3.65–3.70%, best 5-year fixed about 4.34–4.45%, big-bank average fixed about 5.2%. Changing the type fills in that rate; with 20% down, expect quotes a little higher.</p></div>
           <div data-ctl="rate"></div>
           <div data-ctl="renew"></div>
           <div data-ctl="move"></div>
@@ -343,18 +345,18 @@ function householdRate(a,b){return b>0?(margRate(a)+margRate(b))/2:margRate(a)}
 const CTL=[
   ["T","Years until you'd sell",1,25,1,7,"years"],
   ["wait","Wait before buying (0 to skip)",0,5,1,2,"years"],
-  ["price","Purchase price (today)",300000,3000000,10000,700000,"money"],
-  ["tax","Property tax, % of value",0,2.5,0.05,0.85,"pctyr"],
-  ["fee","Condo fee",0,2500,25,0,"mo"],
-  ["maint","Maintenance and repairs, % of value",0,3,0.1,1,"pctyr"],
-  ["ins","Home insurance",0,600,5,140,"mo"],
-  ["util","Owner's utilities",0,1000,10,300,"mo"],
+  ["price","Purchase price (today)",300000,3000000,10000,750000,"money"],
+  ["tax","Property tax, % of value",0,2.5,0.05,0.8,"pctyr"],
+  ["fee","Condo fee",0,2500,25,450,"mo"],
+  ["maint","Maintenance and repairs, % of value",0,3,0.1,0.5,"pctyr"],
+  ["ins","Home insurance",0,600,5,60,"mo"],
+  ["util","Owner's utilities",0,1000,10,250,"mo"],
   ["dp","Down payment",5,40,1,20,"pct"],
-  ["rate","Mortgage rate",2,8,0.05,4.39,"pct"],
-  ["renew","Rate at each renewal",2,9,0.05,4.39,"pct"],
+  ["rate","Mortgage rate",2,8,0.05,3.70,"pct"],
+  ["renew","Rate at each renewal",2,9,0.05,4.20,"pct"],
   ["move","Rates when you sell, vs your rate",-3,3,0.25,0,"pts"],
   ["rent","Rent for a comparable home",1000,10000,50,3000,"mo"],
-  ["rentX","Extras for that home",0,1000,10,250,"mo"],
+  ["rentX","Extras for that home",0,1000,10,200,"mo"],
   ["cur","Your current rent",1000,10000,50,2050,"mo"],
   ["curX","Extras at your current place",0,1000,10,320,"mo"],
   ["fhsa","FHSA balance now",0,80000,500,16000,"money"],
@@ -392,19 +394,27 @@ for(const id in META){
   n.addEventListener("blur",()=>{n.value=show(id,vals[id])});
 }
 const HOMES={apt:{t:.75,fee:700,maint:.3,ins:35,util:120,rx:120},town:{t:.8,fee:450,maint:.5,ins:60,util:250,rx:200},house:{t:.85,fee:0,maint:1,ins:140,util:300,rx:250}};
-let homeType="house";
+let homeType="town";
 const markHome=()=>document.querySelectorAll("[data-home]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.home===homeType));
-document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>{homeType=b.dataset.home;const h=HOMES[homeType];
-  setVal("tax",h.t);setVal("fee",h.fee);setVal("maint",h.maint);setVal("ins",h.ins);setVal("util",h.util);setVal("rentX",h.rx);markHome();render()}));
+function setHome(t){homeType=t;const h=HOMES[t];
+  setVal("tax",h.t);setVal("fee",h.fee);setVal("maint",h.maint);setVal("ins",h.ins);setVal("util",h.util);setVal("rentX",h.rx);markHome()}
+document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>{setHome(b.dataset.home);render()}));
+// Best available 5-year rates, Dec 1 2026 (Ratehub, nesto)
+const MRATE={var:3.70,mono:4.45,big:5.15};
+function scenario750(){setHome("town");setVal("price",750000);setVal("dp",20);$("mtype").value="var";setVal("rate",MRATE.var);setVal("renew",4.20)}
+$("scen750").addEventListener("click",()=>{scenario750();render()});
+$("mtype").addEventListener("change",()=>{setVal("rate",MRATE[$("mtype").value]);render()});
 document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{setVal("app",parseFloat(b.dataset.app));render()}));
 ["mtype","amort","ftb","toronto"].forEach(id=>$(id).addEventListener("input",render));
-$("reset").addEventListener("click",()=>{for(const k in DEF)setVal(k,DEF[k]);$("amort").value="25";$("mtype").value="big";$("ftb").checked=true;$("toronto").checked=false;homeType="house";markHome();render()});
+$("reset").addEventListener("click",()=>{for(const k in DEF)setVal(k,DEF[k]);$("amort").value="25";$("mtype").value="var";$("ftb").checked=true;$("toronto").checked=false;homeType="town";markHome();render()});
 
-const KEY="rvb-gta-v3";
+const KEY="rvb-gta-v3";let migrate=false;
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){for(const k in s.v)if(k in META)vals[k]=s.v[k];
-  if(s.amort)$("amort").value=s.amort;if(s.mtype)$("mtype").value=s.mtype;$("ftb").checked=!!s.ftb;$("toronto").checked=!!s.toronto;if(s.home)homeType=s.home}}catch(e){}
+  if(s.amort)$("amort").value=s.amort;if(s.mtype)$("mtype").value=s.mtype;$("ftb").checked=!!s.ftb;$("toronto").checked=!!s.toronto;if(s.home)homeType=s.home;
+  if(!(s.ver>=4))migrate=true}}catch(e){}
 markHome();
 for(const k in META)setVal(k,vals[k]);
+if(migrate)scenario750(); // first open after the Dec 2026 update: keep incomes and savings, refresh price and rates
 
 function read(){return {...vals,mt:householdRate(vals.inc1,vals.inc2),amort:parseInt($("amort").value),mtype:$("mtype").value,ftb:$("ftb").checked,toronto:$("toronto").checked}}
 
@@ -436,7 +446,7 @@ function drawChart(res,sel){
 
 function render(){
   const p=read(),res=sim(p),T=p.T,o=res.years[T-1],W=res.W,hasB=res.hasB;
-  try{localStorage.setItem(KEY,JSON.stringify({v:vals,amort:$("amort").value,mtype:$("mtype").value,ftb:p.ftb,toronto:p.toronto,home:homeType}))}catch(e){}
+  try{localStorage.setItem(KEY,JSON.stringify({ver:4,v:vals,amort:$("amort").value,mtype:$("mtype").value,ftb:p.ftb,toronto:p.toronto,home:homeType}))}catch(e){}
   const yr=T==1?"1 year":T+" years",wy=W==1?"1 year":W+" years";
   $("dp-note").textContent=res.dA.note;
   $("mt-hint").textContent=`Used for the stress test and for tax on FHSA deductions and investment gains (marginal rate about ${p.mt.toFixed(0)}%).`;
